@@ -21,13 +21,31 @@ jobs:
   audit:
     runs-on: ubuntu-latest
     steps:
-      - uses: starsxxm/actions-minutes-waste-auditor@v1.0.0
+      - uses: starsxxm/actions-minutes-waste-auditor@v1
         with:
           days: '30'
           max-runs: '300'
 ```
 
 The report appears in the job summary. `actions-waste-report.json` is written to the workspace (upload it as an artifact if you want to keep it).
+
+Example summary (real run against a public repo, 50 runs scanned; public-repo figures are equivalent value at standard rates, not cash):
+
+| Metric | Value |
+|---|---|
+| Billed minutes (ceil per job) | 410 |
+| Equivalent value at standard rates (not cash) | $8.04 |
+| Waste equivalent value (5 categories) | $4.46 |
+
+| Category | Jobs | Billed min | Est. cost | Typical fix |
+|---|---:|---:|---:|---|
+| Duplicate trigger (same SHA) | 5 | 12 | $0.20 | Avoid push+PR double triggers |
+| Reruns & failures | 85 | 190 | $2.70 | Fix flaky jobs; fail fast; cache |
+| Cancelled after consuming | 5 | 10 | $0.19 | concurrency cancel-in-progress |
+| Long jobs (>30 min) | 0 | 0 | $0.00 | Split, cache, timeout-minutes |
+| Sub-minute rounding tax | 535* | — | $15.93* | Merge tiny matrix jobs |
+
+\* From a larger 238-run scan of the same repo; sub-minute jobs each bill a full minute, so merging tiny matrix jobs was the biggest single lever. Your numbers will differ; private repos see gross cost / allowance consumption instead of equivalent value.
 
 ## What it counts
 
