@@ -21,7 +21,7 @@ jobs:
   audit:
     runs-on: ubuntu-latest
     steps:
-      - uses: starsxxm/actions-minutes-waste-auditor@v1
+      - uses: starsxxm/actions-minutes-waste-auditor@v1.0.0
         with:
           days: '30'
           max-runs: '300'
