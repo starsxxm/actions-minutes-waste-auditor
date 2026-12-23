@@ -1,0 +1,23 @@
+name: Actions waste audit
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: starsxxm/actions-minutes-waste-auditor@v1
+        with:
+          days: '30'
+          max-runs: '300'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: actions-waste-report
+          path: actions-waste-report.json
