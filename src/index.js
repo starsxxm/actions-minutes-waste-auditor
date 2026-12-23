@@ -54,7 +54,7 @@ async function pool(items, size, fn) {
 
 async function main() {
   const args = parseArgs(process.argv);
-  const repo = args.repo || process.env.GITHUB_REPOSITORY;
+  const repo = args.repo || input('repo', '') || process.env.GITHUB_REPOSITORY;
   if (!repo || !repo.includes('/')) throw new Error('repo required: --repo owner/name or GITHUB_REPOSITORY');
   const days = Number(args.days || input('days', '30'));
   const maxRuns = Number(args['max-runs'] || input('max-runs', '300'));
