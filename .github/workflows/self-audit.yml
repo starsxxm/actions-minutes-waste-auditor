@@ -37,7 +37,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - uses: ./
+      - uses: starsxxm/actions-minutes-waste-auditor@v1
         with:
           repo: ${{ inputs.repo }}
           days: '30'
