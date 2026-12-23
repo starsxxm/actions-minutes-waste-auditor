@@ -169,16 +169,30 @@ function audit(runs, options = {}) {
 }
 
 function renderSummary(report, meta) {
+  // Cost semantics: public repos on standard runners are free, so dollar
+  // figures there are an equivalent value at standard rates, NOT cash
+  // spent or cash savable. Private repos consume plan allowance first;
+  // figures are gross cost / allowance consumption. Self-hosted and
+  // larger runners are unpriced, never guessed.
+  const visibility = meta.visibility || 'unknown';
+  const costLabel = visibility === 'public'
+    ? 'Equivalent value at standard rates (not cash: public-repo standard runners are free)'
+    : visibility === 'private'
+      ? 'Gross cost estimate (allowance consumed first; cash only beyond allowance)'
+      : 'Gross cost estimate (visibility unknown; public standard runners are free)';
+  const wasteLabel = visibility === 'public'
+    ? 'Waste equivalent value (5 categories, not cash)'
+    : 'Waste cost estimate (5 categories)';
   const lines = [];
   lines.push('## Actions Minutes Waste Audit');
   lines.push('');
-  lines.push(`Window: last ${meta.days} days · Runs scanned: ${report.totals.runs} · Jobs: ${report.totals.jobs}`);
+  lines.push(`Window: last ${meta.days} days · Runs scanned: ${report.totals.runs} · Jobs: ${report.totals.jobs} · Repository visibility: ${visibility}`);
   lines.push('');
   lines.push('| Metric | Value |');
   lines.push('|---|---|');
   lines.push(`| Billed minutes (ceil per job) | ${report.totals.billedMinutes} |`);
-  lines.push(`| Gross cost estimate | $${report.totals.grossCostUsd.toFixed(2)} |`);
-  lines.push(`| Waste cost estimate (5 categories) | $${report.wasteCostUsd.toFixed(2)} |`);
+  lines.push(`| ${costLabel} | $${report.totals.grossCostUsd.toFixed(2)} |`);
+  lines.push(`| ${wasteLabel} | $${report.wasteCostUsd.toFixed(2)} |`);
   lines.push(`| p90 job duration | ${report.p90JobMinutes} min |`);
   if (report.totals.unpricedJobs) lines.push(`| Unpriced jobs (larger/self-hosted) | ${report.totals.unpricedJobs} |`);
   lines.push('');
@@ -191,7 +205,7 @@ function renderSummary(report, meta) {
     ['Reruns & failures', report.waste.rerunAndFailure, 'Fix flaky jobs; fail fast; cache dependencies'],
     ['Cancelled after consuming', report.waste.cancelled, 'Add concurrency cancel-in-progress for PRs'],
     ['Long jobs (>30 min)', report.waste.longJobs, 'Split jobs, cache, set timeout-minutes'],
-    ['Sub-minute rounding tax', report.waste.matrixRounding, 'Merge tiny matrix jobs; each bills a full minute'],
+    ['Sub-minute rounding tax (billed min = rounded-up fraction)', report.waste.matrixRounding, 'Merge tiny matrix jobs; each bills a full minute'],
   ];
   for (const [name, b, fix] of rows) {
     lines.push(`| ${name} | ${b.jobs} | ${b.billedMinutes} | $${b.costUsd.toFixed(2)} | ${fix} |`);
@@ -205,7 +219,7 @@ function renderSummary(report, meta) {
     lines.push(`| ${w.workflow} | ${w.runs} | ${w.billedMinutes} | $${w.costUsd.toFixed(2)} |`);
   }
   lines.push('');
-  lines.push('> Amounts are estimates: billed minutes = ceil(job duration) x standard runner unit price (Linux $0.006, Windows $0.010, macOS $0.062 per min, GitHub pricing 2026-12). Public repos on standard runners are free; private repos consume plan allowance first, so waste inside your allowance costs $0 cash and only eats quota. This report shows gross cost / allowance consumption, not promised cash savings. Read-only: no workflow was modified, no secrets accessed.');
+  lines.push('> Amounts are estimates: billed minutes = ceil(job duration) x standard runner unit price (Linux $0.006, Windows $0.010, macOS $0.062 per min, GitHub pricing 2026-12). Public repos on standard runners are free — dollar figures there are an equivalent value for efficiency comparison, not cash spent or cash savable. Private repos consume plan allowance first, so waste inside your allowance costs $0 cash and only eats quota. Larger and self-hosted runners are unpriced rather than guessed. Read-only: no workflow was modified, no secrets accessed.');
   return lines.join('\n');
 }
 

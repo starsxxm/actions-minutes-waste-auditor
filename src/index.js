@@ -34,7 +34,16 @@ async function gh(path, token) {
       await new Promise((r) => setTimeout(r, wait * 1000));
       continue;
     }
-    if (!res.ok) throw new Error(`GitHub API ${res.status} on ${path}: ${(await res.text()).slice(0, 200)}`);
+    if (!res.ok) {
+      const body = (await res.text()).slice(0, 200);
+      if (res.status === 404) {
+        throw new Error(`GitHub API 404 on ${path}. The repository was not found or the token cannot see it. For a private repository in another account/org, pass a fine-grained token with actions:read on that repository via the token input. (${body})`);
+      }
+      if (res.status === 401 || res.status === 403) {
+        throw new Error(`GitHub API ${res.status} on ${path}. Check the token has actions:read permission on this repository. (${body})`);
+      }
+      throw new Error(`GitHub API ${res.status} on ${path}: ${body}`);
+    }
     return res.json();
   }
   throw new Error(`GitHub API rate limited on ${path}`);
@@ -65,6 +74,12 @@ async function main() {
   const priceRaw = args['price-table'] || input('price-table', '');
   if (priceRaw) priceTable = JSON.parse(priceRaw);
 
+  let visibility = 'unknown';
+  try {
+    const repoInfo = await gh(`/repos/${repo}`, token);
+    visibility = repoInfo.private ? 'private' : 'public';
+  } catch { /* runs fetch below will surface any real access problem */ }
+
   const since = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
   const runs = [];
   for (let page = 1; runs.length < maxRuns; page += 1) {
@@ -90,7 +105,7 @@ async function main() {
   });
 
   const report = audit(scanned, { priceTable });
-  const meta = { repo, days, maxRuns, generatedAt: new Date().toISOString(), priceTableVersion: '2026-12' };
+  const meta = { repo, days, maxRuns, visibility, generatedAt: new Date().toISOString(), priceTableVersion: '2026-12' };
   fs.writeFileSync(outputJson, JSON.stringify({ meta, ...report }, null, 2));
   const summary = renderSummary(report, meta);
   console.log(summary);
