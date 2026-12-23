@@ -1,0 +1,43 @@
+name: Actions Minutes Waste Auditor
+description: Read-only audit of GitHub Actions billed minutes — duplicate triggers, reruns, cancelled and long jobs, rounding tax, with estimated gross cost.
+author: clarkmason
+inputs:
+  token:
+    description: Token with actions read permission
+    required: false
+    default: ${{ github.token }}
+  days:
+    description: Audit window in days
+    required: false
+    default: '30'
+  max-runs:
+    description: Maximum workflow runs to scan
+    required: false
+    default: '300'
+  output-json:
+    description: Path for the JSON report
+    required: false
+    default: actions-waste-report.json
+  fail-on-waste-usd:
+    description: Fail the step if estimated waste exceeds this USD amount (0 = never)
+    required: false
+    default: '0'
+  price-table:
+    description: Optional JSON override of runner unit prices by SKU
+    required: false
+    default: ''
+outputs:
+  billed-minutes:
+    description: Total billed minutes in window
+  gross-cost-usd:
+    description: Estimated gross cost in USD
+  waste-cost-usd:
+    description: Estimated waste cost in USD across five categories
+  report-json-path:
+    description: Path of the JSON report
+runs:
+  using: node20
+  main: src/index.js
+branding:
+  icon: clock
+  color: orange
