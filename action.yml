@@ -2,6 +2,10 @@ name: Actions Minutes Waste Auditor
 description: Read-only audit of GitHub Actions billed minutes — duplicate triggers, reruns, cancelled and long jobs, rounding tax, with estimated gross cost.
 author: clarkmason
 inputs:
+  repo:
+    description: Repository to audit (owner/name), defaults to the current repository
+    required: false
+    default: ${{ github.repository }}
   token:
     description: Token with actions read permission
     required: false
