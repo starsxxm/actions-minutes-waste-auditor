@@ -1,7 +1,7 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert');
-const { audit, billedMinutes, priceForLabels } = require('../src/audit');
+const { audit, renderSummary, billedMinutes, priceForLabels } = require('../src/audit');
 
 const job = (name, mins, conclusion = 'success', labels = ['ubuntu-latest']) => ({
   name, status: 'completed', conclusion, labels,
@@ -63,6 +63,17 @@ test('history attempts count as rerun waste, latest does not', () => {
   // addWaste called once per job for rerunAndFailure.
   assert.strictEqual(r.waste.rerunAndFailure.jobs, 1);
   assert.strictEqual(r.waste.rerunAndFailure.billedMinutes, 8);
+});
+
+test('cost semantics by visibility: public is equivalent value, private is gross', () => {
+  const r = audit([run(1, 'push', 'abc', [job('test', 10)])]);
+  const pub = renderSummary(r, { days: 30, visibility: 'public' });
+  assert.match(pub, /Equivalent value at standard rates \(not cash/);
+  assert.match(pub, /not cash spent or cash savable/);
+  const priv = renderSummary(r, { days: 30, visibility: 'private' });
+  assert.match(priv, /Gross cost estimate \(allowance consumed first/);
+  const unk = renderSummary(r, { days: 30, visibility: 'unknown' });
+  assert.match(unk, /visibility unknown/);
 });
 
 test('unpriced jobs counted, not guessed', () => {
